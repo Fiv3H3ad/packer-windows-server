@@ -1,0 +1,37 @@
+name: CD - Build Windows Server Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.pkr.hcl'
+      - 'http/**'
+      - 'scripts/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Packer Image
+    runs-on: [self-hosted, infrastructure]
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: latest
+
+      - name: Packer Init
+        run: packer init .
+
+      - name: Packer Build
+        run: packer build -var-file=auto.pkrvars.hcl .
+        env:
+          PKR_VAR_vcenter_server: ${{ secrets.VCENTER_SERVER }}
+          PKR_VAR_vcenter_username: ${{ secrets.VCENTER_USERNAME }}
+          PKR_VAR_vcenter_password: ${{ secrets.VCENTER_PASSWORD }}
+
+      - name: Build Summary
+        if: always()
+        run: echo "### Windows Server 2025 Template Build Complete :white_check_mark:" >> $GITHUB_STEP_SUMMARY

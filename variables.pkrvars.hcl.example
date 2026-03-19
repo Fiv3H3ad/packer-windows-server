@@ -1,0 +1,17 @@
+vcenter_server   = "vcenter.example.com"
+vcenter_username = "administrator@vsphere.local"
+vcenter_password = "changeme"
+
+datacenter = "DC01"
+cluster    = "Cluster01"
+datastore  = "datastore1"
+network    = "VM Network"
+
+iso_path = "[datastore1] ISO/SERVER_EVAL_x64FRE_en-us.iso"
+
+vm_name   = "win2025-template"
+cpu       = 4
+ram       = 8192
+disk_size = 61440
+
+winrm_password = "Administrator001"

@@ -1,0 +1,5 @@
+*.pkrvars.hcl
+packer_cache/
+output-*/
+crash.log
+*.box

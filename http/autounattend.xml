@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+    <settings pass="windowsPE">
+        <component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <SetupUILanguage>
+                <UILanguage>en-US</UILanguage>
+            </SetupUILanguage>
+            <InputLocale>de-CH</InputLocale>
+            <SystemLocale>de-CH</SystemLocale>
+            <UILanguage>en-US</UILanguage>
+            <UILanguageFallback>en-US</UILanguageFallback>
+            <UserLocale>de-CH</UserLocale>
+        </component>
+        <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <DiskConfiguration>
+                <Disk>
+                    <DiskID>0</DiskID>
+                    <WillWipeDisk>true</WillWipeDisk>
+                    <CreatePartitions>
+                        <CreatePartition><Order>1</Order><Type>EFI</Type><Size>100</Size></CreatePartition>
+                        <CreatePartition><Order>2</Order><Type>MSR</Type><Size>128</Size></CreatePartition>
+                        <CreatePartition><Order>3</Order><Type>Primary</Type><Extend>true</Extend></CreatePartition>
+                    </CreatePartitions>
+                    <ModifyPartitions>
+                        <ModifyPartition><Order>1</Order><PartitionID>1</PartitionID><Label>System</Label><Format>FAT32</Format></ModifyPartition>
+                        <ModifyPartition><Order>2</Order><PartitionID>2</PartitionID></ModifyPartition>
+                        <ModifyPartition><Order>3</Order><PartitionID>3</PartitionID><Label>Windows</Label><Letter>C</Letter><Format>NTFS</Format></ModifyPartition>
+                    </ModifyPartitions>
+                </Disk>
+            </DiskConfiguration>
+            <ImageInstall>
+                <OSImage>
+                    <InstallTo>
+                        <DiskID>0</DiskID>
+                        <PartitionID>3</PartitionID>
+                    </InstallTo>
+                    <InstallFrom><MetaData wcm:action="add"><Key>/IMAGE/NAME</Key><Value>Windows Server 2025 Standard Evaluation (Desktop Experience)</Value></MetaData></InstallFrom>
+                </OSImage>
+            </ImageInstall>
+            <UserData>
+                <ProductKey>
+                    <Key>TVRH6-WHNXV-R9WG3-9XRFY-MY832</Key>
+                    <WillShowUI>OnError</WillShowUI>
+                </ProductKey>
+                <AcceptEula>true</AcceptEula>
+                <FullName>windows_template</FullName>
+                <Organization>Inacta AG</Organization>
+            </UserData>
+            <EnableFirewall>false</EnableFirewall>
+            <EnableNetwork>true</EnableNetwork>
+            <Restart>Restart</Restart>
+        </component>
+    </settings>
+    <settings pass="oobeSystem">
+        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <OOBE>
+                <HideEULAPage>true</HideEULAPage>
+                <HideLocalAccountScreen>true</HideLocalAccountScreen>
+                <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+                <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+                <ProtectYourPC>1</ProtectYourPC>
+            </OOBE>
+            <ShowPowerButtonOnStartScreen>false</ShowPowerButtonOnStartScreen>
+            <DoNotCleanTaskBar>false</DoNotCleanTaskBar>
+            <UserAccounts>
+                <AdministratorPassword>
+                    <Value>Administrator001</Value>
+                    <PlainText>true</PlainText>
+                </AdministratorPassword>
+            </UserAccounts>
+            <AutoLogon>
+                <Password><Value>Administrator001</Value><PlainText>true</PlainText></Password>
+                <Enabled>true</Enabled>
+                <LogonCount>3</LogonCount>
+                <Username>Administrator</Username>
+            </AutoLogon>
+            <FirstLogonCommands>
+                <!-- Configure static IP address on first Ethernet adapter -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>1</Order>
+                    <Description>Set Static IP Address</Description>
+                    <CommandLine>netsh interface ip set address "Ethernet" static 172.16.2.212 255.255.255.0 172.16.2.1</CommandLine>
+                </SynchronousCommand>
+                <!-- Configure DNS Server on first Ethernet adapter -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>2</Order>
+                    <Description>Configure DNS Server</Description>
+                    <CommandLine>netsh interface ip set dns "Ethernet" static 172.16.1.26</CommandLine>
+                </SynchronousCommand>
+                <!-- Disable Shutdown Reason prompt -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>3</Order>
+                    <Description>Disable Shutdown Reason</Description>
+                    <CommandLine>reg.exe add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Reliability" /v "ShutdownReasonOn" /t REG_DWORD /d 0 /f</CommandLine>
+                </SynchronousCommand>
+                <!-- Configure WinRM -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>4</Order>
+                    <Description>Enable WinRM Service</Description>
+                    <CommandLine>powershell.exe -ExecutionPolicy Bypass -File "D:\Scripts\configureWinRM.ps1"</CommandLine>
+                </SynchronousCommand>
+                <!-- Firewall rule for WinRM -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>5</Order>
+                    <Description>Allow WinRM through firewall</Description>
+                    <CommandLine>powershell.exe -Command "New-NetFirewallRule -Name 'WinRM' -DisplayName 'WinRM Server' -Enabled True -Direction Inbound -Protocol TCP -LocalPort 5986 -Action Allow -Profile Any -ErrorAction SilentlyContinue"</CommandLine>
+                </SynchronousCommand>
+                <!-- Enable Remote Desktop firewall rule -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>6</Order>
+                    <Description>Enable Remote Desktop Firewall Rule</Description>
+                    <CommandLine>netsh advfirewall firewall set rule group="remote desktop" new enable=Yes</CommandLine>
+                </SynchronousCommand>
+                <!-- Enable Remote Desktop connections -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>7</Order>
+                    <Description>Enable Remote Desktop Connections</Description>
+                    <CommandLine>reg add "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f</CommandLine>
+                </SynchronousCommand>
+                <!-- Set password to never expire -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>8</Order>
+                    <Description>Set Password to Never Expire</Description>
+                    <CommandLine>net accounts /maxpwage:unlimited</CommandLine>
+                </SynchronousCommand>
+                <!-- Disable Microsoft Edge startup boost -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>9</Order>
+                    <Description>Disable Edge Startup Boost</Description>
+                    <CommandLine>reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v StartupBoostEnabled /t REG_DWORD /d 0 /f</CommandLine>
+                </SynchronousCommand>
+                <!-- Disable Microsoft Edge prelaunch -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>10</Order>
+                    <Description>Disable Edge Prelaunch</Description>
+                    <CommandLine>reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v AllowPrelaunch /t REG_DWORD /d 0 /f</CommandLine>
+                </SynchronousCommand>
+                <!-- Hide Microsoft Edge first run experience -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>11</Order>
+                    <Description>Hide Edge First Run Experience</Description>
+                    <CommandLine>reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v HideFirstRunExperience /t REG_DWORD /d 1 /f</CommandLine>
+                </SynchronousCommand>
+                <!-- Remove write permissions for Authenticated Users on C:\ -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>12</Order>
+                    <Description>Harden C:\ Permissions</Description>
+                    <CommandLine>icacls C:\ /remove:g "Authenticated Users":(W,DC)</CommandLine>
+                </SynchronousCommand>
+                <!-- Disable system sounds -->
+                <SynchronousCommand wcm:action="add">
+                    <Order>13</Order>
+                    <Description>Disable System Sounds</Description>
+                    <CommandLine>reg add "HKCU\AppEvents\Schemes" /ve /d ".None" /f</CommandLine>
+                </SynchronousCommand>
+            </FirstLogonCommands>
+        </component>
+    </settings>
+    <cpi:offlineImage cpi:source="wim:c:/temp/win2025-custom/sources/install.wim#Windows Server 2025 SERVERSTANDARD" xmlns:cpi="urn:schemas-microsoft-com:cpi" />
+</unattend>
